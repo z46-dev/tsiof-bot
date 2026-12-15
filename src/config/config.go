@@ -11,6 +11,7 @@ type Config struct {
 	} `toml:"discordbot"`
 	WargamingAPI struct {
 		ClientID string `toml:"clientid" validate:"required"`
+		Realm    string `toml:"realm" validate:"required" default:"na"`
 	} `toml:"wargamingapi"`
 }
 

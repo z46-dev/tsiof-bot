@@ -1,21 +1,23 @@
 package main
 
 import (
-	"context"
-	"encoding/json"
-
-	"github.com/IceflowRE/go-wargaming/v4/wargaming"
-	"github.com/IceflowRE/go-wargaming/v4/wargaming/wows"
 	"github.com/alexflint/go-arg"
 	"github.com/z46-dev/golog"
 	"github.com/z46-dev/tsiof-bot/src/config"
+	"github.com/z46-dev/tsiof-bot/src/data"
+	"github.com/z46-dev/tsiof-bot/src/db"
 )
 
-type arguments struct {
-	ConfigFile string `arg:"-c,--config" help:"Path to config.toml file" default:"config.toml"`
-}
+type (
+	arguments struct {
+		ConfigFile string              `arg:"-c,--config" help:"Path to config.toml file" default:"config.toml"`
+		AddClans   *subcommandAddClans `arg:"subcommand:add-clans" help:"Add clans to the database"`
+	}
 
-func ptrFor[T any](v T) *T { return &v }
+	subcommandAddClans struct {
+		ClanIDs []int `arg:"positional,required" help:"List of clan IDs to add"`
+	}
+)
 
 func main() {
 	var (
@@ -30,42 +32,23 @@ func main() {
 		log.Panicf("Failed to init config.toml: %v\n", err)
 	}
 
-	client := wargaming.NewClient(config.Conf.WargamingAPI.ClientID, nil)
-	{
-		res, _, err := client.Wows.ClansList(context.Background(), wargaming.RealmNa, &wows.ClansListOptions{
-			Search: ptrFor("The Ship is on"),
-		})
-
-		if err == nil {
-			// print them to console
-			for _, value := range res {
-				log.Infof("Clan [%d] %s (%s) has %d members\n", *value.ClanId, *value.Name, *value.Tag, *value.MembersCount)
-				if res, _, err := client.Wows.ClansInfo(context.Background(), wargaming.RealmNa, []int{*value.ClanId}, &wows.ClansInfoOptions{}); err != nil {
-					log.Errorf("Failed to get clans glossary: %v\n", err)
-				} else {
-					if jsonBytes, err := json.MarshalIndent(res, "", "  "); err != nil {
-						log.Errorf("Failed to marshal clans glossary: %v\n", err)
-					} else {
-						log.Infof("Clans glossary: %s\n", string(jsonBytes))
-					}
-				}
-
-			}
-		} else {
-			log.Errorf("Failed to get clans: %v\n", err)
-		}
-	}
-	{
-		res, _, err := client.Wows.AccountList(context.Background(), wargaming.RealmNa, "z4600", nil)
-
-		if err == nil {
-			// print them to console
-			for _, value := range res {
-				log.Infof("Account %s (%d)\n", *value.Nickname, *value.AccountId)
-			}
-		} else {
-			log.Errorf("Failed to get users: %v\n", err)
-		}
+	if err = db.Init(log); err != nil {
+		log.Panicf("Failed to init database: %v\n", err)
 	}
 
+	if err = data.Init(); err != nil {
+		log.Panicf("Failed to init data: %v\n", err)
+	}
+
+	if args.AddClans != nil {
+		if err = data.AddClans(args.AddClans.ClanIDs...); err != nil {
+			log.Panicf("Failed to add clans: %v\n", err)
+		}
+
+		return
+	}
+
+	if err = data.RefreshClans(); err != nil {
+		log.Panicf("Failed to refresh clans: %v\n", err)
+	}
 }

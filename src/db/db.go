@@ -9,13 +9,13 @@ import (
 )
 
 var (
-	Driver *gosqlite.Driver
-
-	Clans    *gosqlite.Table[Clan]
-	ClansIDs gosqlite.Column[Clan]
-
-	ClanMembers          *gosqlite.Table[ClanMember]
-	ClanMemberAccountIDs gosqlite.Column[ClanMember]
+	Driver                              *gosqlite.Driver
+	Clans                               *gosqlite.Table[Clan]
+	ClansIDs                            gosqlite.Column[Clan]
+	ClanMembers                         *gosqlite.Table[ClanMember]
+	ClanMembersAccountIDs               gosqlite.Column[ClanMember]
+	ClanMembersAuthentication           *gosqlite.Table[ClanMemberAuthentication]
+	ClanMembersAuthenticationAccountIDs gosqlite.Column[ClanMemberAuthentication]
 )
 
 func Init(log *golog.Logger) (err error) {
@@ -31,7 +31,7 @@ func Init(log *golog.Logger) (err error) {
 		return
 	}
 
-	if ClansIDs, err = Clans.Column("id"); err != nil {
+	if ClansIDs, err = Clans.Column("ID"); err != nil {
 		err = errors.New("failed to get clans.id column: " + err.Error())
 		return
 	}
@@ -41,8 +41,18 @@ func Init(log *golog.Logger) (err error) {
 		return
 	}
 
-	if ClanMemberAccountIDs, err = ClanMembers.Column("account_id"); err != nil {
+	if ClanMembersAccountIDs, err = ClanMembers.Column("AccountID"); err != nil {
 		err = errors.New("failed to get clan_members.account_id column: " + err.Error())
+		return
+	}
+
+	if ClanMembersAuthentication, err = gosqlite.CreateTable[ClanMemberAuthentication](ctx, Driver); err != nil {
+		err = errors.New("failed to create clan_members_authentication table: " + err.Error())
+		return
+	}
+
+	if ClanMembersAuthenticationAccountIDs, err = ClanMembersAuthentication.Column("AccountID"); err != nil {
+		err = errors.New("failed to get clan_members_authentication.account_id column: " + err.Error())
 		return
 	}
 
