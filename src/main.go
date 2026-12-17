@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/alexflint/go-arg"
 	"github.com/z46-dev/golog"
+	"github.com/z46-dev/tsiof-bot/src/app"
 	"github.com/z46-dev/tsiof-bot/src/config"
 	"github.com/z46-dev/tsiof-bot/src/data"
 	"github.com/z46-dev/tsiof-bot/src/db"
@@ -48,7 +49,13 @@ func main() {
 		return
 	}
 
-	if err = data.RefreshClans(); err != nil {
-		log.Panicf("Failed to refresh clans: %v\n", err)
+	go func() {
+		if err = data.RefreshClans(); err != nil {
+			log.Panicf("Failed to refresh clans: %v\n", err)
+		}
+	}()
+
+	if err = app.Init(log); err != nil {
+		log.Panicf("Failed to init app: %v\n", err)
 	}
 }

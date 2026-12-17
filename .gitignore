@@ -36,3 +36,5 @@ config.toml
 *.db
 graphify-out/
 .codex/
+node_modules/
+dist/

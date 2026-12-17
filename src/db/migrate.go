@@ -1,16 +1,30 @@
 package db
 
+import (
+	"context"
+	"fmt"
+
+	"github.com/z46-dev/gosqlite"
+)
+
 func migrate() (err error) {
 
-	// _, err = Driver.Migrate(context.Background(), []gosqlite.Migration{{
-	// 	Version: 1,
-	// 	Name:    "Test",
-	// 	Up: func(ctx context.Context, tx *gosqlite.Tx) (err error) {
-	// 		// tx.ExecContext(ctx, "ALTER TABLE clan_members ADD COLUMN clan_id INTEGER;")
+	var (
+		strategy *gosqlite.AutoMigrationStrategy
+		report   gosqlite.AutoMigrationReport
+	)
 
-	// 		return
-	// 	},
-	// }}...)
+	if strategy, report, err = Driver.CreateAutoMigrationStrategy(context.Background(), Clan{}, ClanMember{}, ClanMemberAuthentication{}); err != nil {
+		return
+	}
+
+	if report.CanApply() {
+		if err = Driver.ApplyAutoMigrationStrategy(context.Background(), strategy); err != nil {
+			return
+		}
+	} else {
+		err = fmt.Errorf("cannot apply migration strategy: %v", report)
+	}
 
 	return
 }

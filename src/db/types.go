@@ -28,6 +28,7 @@ type (
 		AccountID   int       `gosqlite:"account_id,pKey,fKey:ClanMember.account_id,onDelete:cascade" json:"account_id"`
 		AccessToken string    `gosqlite:"access_token" json:"access_token"`
 		ExpiresAt   time.Time `gosqlite:"expires_at" json:"expires_at"`
+		CreatedAt   time.Time `gosqlite:"created_at" json:"created_at"`
 		LastUpdated time.Time `gosqlite:"last_updated" json:"last_updated"`
 	}
 )
